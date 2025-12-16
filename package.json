@@ -1,0 +1,19 @@
+{
+  "name": "autonote",
+  "version": "1.0.0",
+  "description": "AI-powered note-taking app with integrated tutoring",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "openai": "^4.20.0",
+    "dotenv": "^16.3.1"
+  },
+  "keywords": ["notes", "ai", "tutor", "education"],
+  "author": "",
+  "license": "MIT"
+}
+

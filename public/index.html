@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AutoNote — AI-Powered Notes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=DM+Sans:ital,wght@0,400;0,500;0,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://www.desmos.com/api/v1.8/calculator.js?apiKey=dcb31709b452b1cf9dc26972add0fda6"></script>
+</head>
+<body>
+  <!-- Gallery View (Home) -->
+  <div class="gallery-view" id="galleryView">
+    <header class="gallery-header">
+      <div class="gallery-logo">
+        <span class="logo-icon">✦</span>
+        <span class="logo-text">AutoNote</span>
+      </div>
+      <div class="gallery-search">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/>
+          <path d="M21 21l-4.35-4.35"/>
+        </svg>
+        <input type="text" id="searchInput" placeholder="Search notes, folders, labels...">
+        <kbd class="search-shortcut">⌘K</kbd>
+      </div>
+      <div class="gallery-actions">
+        <button class="btn-icon" id="gallerySettings" title="Settings">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+    
+    <div class="gallery-content">
+      <!-- Sidebar with folders and labels -->
+      <aside class="gallery-sidebar">
+        <div class="gallery-nav-section">
+          <button class="gallery-nav-item active" data-filter="all">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+              </svg>
+            </span>
+            <span>All Notes</span>
+            <span class="nav-count" id="allNotesCount">0</span>
+          </button>
+          <button class="gallery-nav-item" data-filter="recent">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+              </svg>
+            </span>
+            <span>Recent</span>
+          </button>
+          <button class="gallery-nav-item" data-filter="favorites">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+              </svg>
+            </span>
+            <span>Favorites</span>
+            <span class="nav-count" id="favoritesCount">0</span>
+          </button>
+        </div>
+        
+        <div class="gallery-nav-section">
+          <div class="section-header">
+            <span>Folders</span>
+            <button class="btn-icon small" id="addFolder" title="New Folder">+</button>
+          </div>
+          <div class="folder-list" id="folderList">
+            <!-- Folders will be added dynamically -->
+          </div>
+        </div>
+        
+        <div class="gallery-nav-section">
+          <div class="section-header">
+            <span>Labels</span>
+            <button class="btn-icon small" id="addLabel" title="New Label">+</button>
+          </div>
+          <div class="label-list" id="labelList">
+            <!-- Labels will be added dynamically -->
+          </div>
+        </div>
+      </aside>
+      
+      <!-- Main gallery grid -->
+      <main class="gallery-main">
+        <div class="gallery-toolbar">
+          <h1 class="gallery-title" id="galleryTitle">All Notes</h1>
+          <div class="gallery-toolbar-actions">
+            <div class="view-toggle">
+              <button class="view-btn active" data-view="grid" title="Grid view">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+                  <rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>
+                </svg>
+              </button>
+              <button class="view-btn" data-view="list" title="List view">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/>
+                  <line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/>
+                  <line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+                </svg>
+              </button>
+            </div>
+                        <div class="new-dropdown" id="newDropdown">
+              <button class="btn-primary new-btn" id="newBtn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                </svg>
+                New
+                <svg class="dropdown-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M6 9l6 6 6-6"/>
+                </svg>
+              </button>
+              <div class="dropdown-menu" id="newMenu">
+                <button class="dropdown-item" id="newNoteBtn">
+                  <span class="dropdown-icon">📄</span>
+                  <div class="dropdown-text">
+                    <span class="dropdown-title">New Note</span>
+                    <span class="dropdown-desc">Quick page to start writing</span>
+                  </div>
+                </button>
+                <button class="dropdown-item" id="newNotebookBtn">
+                  <span class="dropdown-icon">📓</span>
+                  <div class="dropdown-text">
+                    <span class="dropdown-title">New Notebook</span>
+                    <span class="dropdown-desc">Organize multiple pages</span>
+                  </div>
+                </button>
+                <div class="dropdown-divider"></div>
+                <button class="dropdown-item" id="importBtn">
+                  <span class="dropdown-icon">📥</span>
+                  <div class="dropdown-text">
+                    <span class="dropdown-title">Import</span>
+                    <span class="dropdown-desc">Import from file</span>
+                  </div>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="notebook-grid" id="notebookGrid">
+          <!-- Notebook cards will be added dynamically -->
+        </div>
+        
+        <!-- Empty state -->
+        <div class="gallery-empty" id="galleryEmpty">
+          <div class="empty-icon">📓</div>
+          <h2>No notebooks yet</h2>
+          <p>Create your first notebook to start taking notes</p>
+          <div class="empty-actions">
+            <button class="btn-primary" id="createFirstNotebook">
+              <span>📓</span> New Notebook
+            </button>
+            <button class="btn-secondary" id="createFirstNote">
+              <span>📄</span> Quick Note
+            </button>
+          </div>
+        </div>
+        
+        <!-- Search results empty -->
+        <div class="gallery-empty search-empty hidden" id="searchEmpty">
+          <div class="empty-icon">🔍</div>
+          <h2>No results found</h2>
+          <p>Try a different search term</p>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Editor View -->
+  <div class="app-container hidden" id="editorView">
+    <!-- Tab Bar -->
+    <div class="tab-bar" id="tabBar">
+      <button class="tab-home-btn" id="tabHomeBtn" title="Home">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+          <polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+      </button>
+      <div class="tab-list" id="tabList">
+        <!-- Tabs will be added dynamically -->
+      </div>
+      <div class="tab-new-dropdown" id="tabNewDropdown">
+        <button class="tab-new-btn" id="tabNewBtn" title="New Tab">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+        </button>
+        <div class="tab-new-menu" id="tabNewMenu">
+          <div class="tab-new-menu-header">Recent Notes</div>
+          <div class="tab-new-menu-list" id="tabNewMenuList">
+            <!-- Recent notes will be added dynamically -->
+          </div>
+          <div class="tab-new-menu-divider"></div>
+          <button class="tab-new-menu-more" id="tabNewMenuMore">
+            <span class="more-icon">📚</span>
+            <span>More...</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Editor Content (Sidebar + Main) -->
+    <div class="editor-content">
+      <!-- Sidebar -->
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+          <div class="logo">
+            <span class="logo-icon">✦</span>
+            <span class="logo-text">AutoNote</span>
+          </div>
+          <button class="sidebar-toggle" id="sidebarToggle" title="Collapse sidebar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M11 19l-7-7 7-7M18 19l-7-7 7-7"/>
+            </svg>
+          </button>
+        </div>
+      
+      <div class="pages-section">
+        <div class="section-header">
+          <span>Pages</span>
+          <button class="btn-icon" id="addPage" title="New Page">+</button>
+        </div>
+        <ul class="page-list" id="pageList">
+          <li class="page-item active" data-id="page1">
+            <span class="page-icon">📄</span>
+            <span class="page-name">Untitled Page</span>
+          </li>
+        </ul>
+      </div>
+      
+      <div class="sidebar-footer">
+        <button class="btn-secondary" id="settingsBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/>
+          </svg>
+          <span class="btn-text">Settings</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Canvas Area -->
+    <main class="main-area">
+      <!-- Toolbar -->
+      <div class="toolbar">
+        <div class="tool-group">
+          <button class="tool-btn active" data-tool="pen" title="Fountain Pen (P)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 19l7-7 3 3-7 7-3-3z"/>
+              <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>
+              <path d="M2 2l7.586 7.586"/>
+            </svg>
+          </button>
+          <button class="tool-btn" data-tool="ballpoint" title="Ballpoint Pen (B)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
+              <circle cx="19" cy="5" r="1" fill="currentColor"/>
+            </svg>
+          </button>
+          <button class="tool-btn" data-tool="highlighter" title="Highlighter (H)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 11l-6 6v3h9l3-3"/>
+              <path d="M22 12l-4.6 4.6a2 2 0 01-2.8 0l-5.2-5.2a2 2 0 010-2.8L14 4"/>
+            </svg>
+          </button>
+          <button class="tool-btn" data-tool="eraser" title="Eraser (E)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8L13.8 2.4c.8-.8 2-.8 2.8 0L21 6.8c.8.8.8 2 0 2.8L12 18"/>
+            </svg>
+          </button>
+          <button class="tool-btn" data-tool="text" title="Text (T)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 7V4h16v3"/>
+              <path d="M9 20h6"/>
+              <path d="M12 4v16"/>
+            </svg>
+          </button>
+          <button class="tool-btn" data-tool="lasso" title="Lasso Select (L)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 4c2.5 2 3.5 5.5 2 9-2 4.5-7 6-11 4.5S3 11 5 7s6.5-5 10.5-3.5" stroke-dasharray="3 2"/>
+              <circle cx="19" cy="17" r="3"/>
+              <path d="M19 20v3"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="tool-divider"></div>
+
+        <div class="tool-group colors">
+          <button class="color-btn current-color active" id="currentColorBtn" data-color="#1d1d1f" style="--btn-color: #1d1d1f" title="Current color"></button>
+          <button class="color-btn" data-color="#1d1d1f" style="--btn-color: #1d1d1f" title="Black"></button>
+          <button class="color-btn" data-color="#ffffff" style="--btn-color: #ffffff" title="White"></button>
+          <button class="color-btn" data-color="#ff3b30" style="--btn-color: #ff3b30" title="Red"></button>
+          <button class="color-btn" data-color="#34c759" style="--btn-color: #34c759" title="Green"></button>
+          <button class="color-btn" data-color="#007aff" style="--btn-color: #007aff" title="Blue"></button>
+          <button class="color-picker-btn" id="colorPickerBtn" title="More colors">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M12 5v14M5 12h14"/>
+            </svg>
+          </button>
+          
+          <!-- Color Picker Popup -->
+          <div class="color-picker-popup" id="colorPickerPopup">
+            <div class="color-picker-header">
+              <span>Colors</span>
+              <button class="color-picker-close" id="colorPickerClose">×</button>
+            </div>
+            
+            <div class="color-picker-section">
+              <label>Custom Color</label>
+              <div class="custom-color-row">
+                <input type="color" id="customColorInput" value="#007aff">
+                <input type="text" id="customColorHex" value="#007aff" maxlength="7" placeholder="#000000">
+                <button class="add-color-btn" id="addCustomColor" title="Save color">+</button>
+              </div>
+            </div>
+            
+            <div class="color-picker-section">
+              <label>Saved Colors</label>
+              <div class="color-grid saved-colors" id="savedColors">
+                <!-- Saved colors will be populated by JS -->
+              </div>
+            </div>
+            
+            <div class="color-picker-section">
+              <label>Palette</label>
+              <select id="paletteSelect" class="palette-select">
+                <option value="basic">Basic</option>
+                <option value="pastel">Pastel</option>
+                <option value="neon">Neon</option>
+                <option value="earth">Earth Tones</option>
+                <option value="ocean">Ocean</option>
+                <option value="sunset">Sunset</option>
+              </select>
+              <div class="color-grid palette-colors" id="paletteColors">
+                <!-- Palette colors will be populated by JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tool-divider"></div>
+
+        <div class="tool-group sizes">
+          <button class="size-btn" data-size="2" title="Fine">
+            <span class="size-dot" style="width: 4px; height: 4px;"></span>
+          </button>
+          <button class="size-btn active" data-size="4" title="Medium">
+            <span class="size-dot" style="width: 8px; height: 8px;"></span>
+          </button>
+          <button class="size-btn" data-size="8" title="Thick">
+            <span class="size-dot" style="width: 12px; height: 12px;"></span>
+          </button>
+        </div>
+
+        <div class="tool-divider"></div>
+
+        <div class="tool-group">
+          <button class="tool-btn" id="undoBtn" title="Undo (Ctrl+Z)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 7v6h6"/>
+              <path d="M21 17a9 9 0 00-9-9 9 9 0 00-6 2.3L3 13"/>
+            </svg>
+          </button>
+          <button class="tool-btn" id="redoBtn" title="Redo (Ctrl+Y)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 7v6h-6"/>
+              <path d="M3 17a9 9 0 019-9 9 9 0 016 2.3L21 13"/>
+            </svg>
+          </button>
+          <button class="tool-btn" id="clearBtn" title="Clear Page">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 6h18"/>
+              <path d="M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+              <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="toolbar-spacer"></div>
+      </div>
+
+      <!-- Canvas Container -->
+      <div class="canvas-container" id="canvasContainer">
+        <div class="page-paper" id="pagePaper">
+          <canvas id="drawingCanvas"></canvas>
+          <canvas id="graphCanvas"></canvas>
+          <div class="text-layer" id="textLayer"></div>
+          <div class="ai-selection-box" id="aiSelectionBox"></div>
+          <!-- Lasso Selection -->
+          <svg class="lasso-overlay" id="lassoOverlay">
+            <path id="lassoPath" class="lasso-path"/>
+            <path id="lassoSelection" class="lasso-selection"/>
+          </svg>
+          <!-- Lasso Selection Actions -->
+          <div class="lasso-actions" id="lassoActions">
+            <button class="lasso-action-btn" data-action="delete" title="Delete">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/>
+              </svg>
+            </button>
+            <button class="lasso-action-btn" data-action="copy" title="Copy">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="9" width="13" height="13" rx="2"/>
+                <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+              </svg>
+            </button>
+            <button class="lasso-action-btn" data-action="cut" title="Cut">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/>
+                <path d="M20 4L8.12 15.88M14.47 14.48L20 20M8.12 8.12L12 12"/>
+              </svg>
+            </button>
+            <div class="lasso-action-divider"></div>
+            <button class="lasso-action-btn ai-btn" data-action="ask-ai" title="Ask AutoNote">
+              <span class="ai-sparkle">✦</span>
+            </button>
+          </div>
+          
+        </div>
+        
+        <!-- Floating AI Chat Popup (outside page-paper to avoid zoom scaling) -->
+        <div class="ai-chat-popup" id="aiChatPopup">
+          <div class="ai-chat-header">
+            <div class="ai-chat-title">
+              <span class="ai-sparkle">✦</span>
+              <span>AutoNote</span>
+            </div>
+            <button class="ai-chat-close" id="aiChatClose">×</button>
+          </div>
+          <div class="ai-chat-messages" id="aiChatMessages">
+            <div class="ai-chat-welcome">
+              <span class="welcome-icon">✨</span>
+              <p>What would you like me to do?</p>
+              <div class="ai-chat-quick-actions">
+                <button class="ai-quick-btn" data-prompt="Solve this step by step and explain each step clearly">🎯 Solve</button>
+                <button class="ai-quick-btn" data-prompt="Explain what this means in simple terms">💡 Explain</button>
+                <button class="ai-quick-btn" data-prompt="Check if this is correct and show me any mistakes">✓ Check</button>
+                <button class="ai-quick-btn" data-prompt="Give me a hint to help me solve this myself">🔍 Hint</button>
+              </div>
+            </div>
+          </div>
+          <div class="ai-chat-input-area">
+            <div class="ai-chat-context" id="aiChatContext">
+              <span>📷 Selection captured</span>
+            </div>
+            <div class="ai-chat-input-wrapper">
+              <textarea id="aiChatInput" placeholder="Ask about this..." rows="1"></textarea>
+              <button class="ai-chat-send" id="aiChatSend">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        
+        <!-- AI Floating Popup - Photomath Style -->
+        <div class="ai-popup" id="aiPopup">
+          <div class="ai-popup-header">
+            <span class="ai-popup-icon">✦</span>
+            <span>What would you like me to do?</span>
+          </div>
+          
+          <!-- Quick Actions -->
+          <div class="ai-popup-section">
+            <div class="ai-popup-section-title">Quick Actions</div>
+            <div class="ai-popup-grid">
+              <button class="ai-popup-btn primary" data-action="solve">
+                <span class="popup-icon">🎯</span>
+                <span>Solve</span>
+              </button>
+              <button class="ai-popup-btn primary" data-action="explain">
+                <span class="popup-icon">💡</span>
+                <span>Explain</span>
+              </button>
+              <button class="ai-popup-btn" data-action="step-by-step">
+                <span class="popup-icon">📝</span>
+                <span>Step by Step</span>
+              </button>
+              <button class="ai-popup-btn" data-action="hint">
+                <span class="popup-icon">🔍</span>
+                <span>Give Hint</span>
+              </button>
+            </div>
+          </div>
+          
+          <!-- Math Operations -->
+          <div class="ai-popup-section">
+            <div class="ai-popup-section-title">Algebra</div>
+            <div class="ai-popup-grid">
+              <button class="ai-popup-btn" data-action="solve-x">
+                <span class="popup-icon">𝑥</span>
+                <span>Solve for x</span>
+              </button>
+              <button class="ai-popup-btn" data-action="factor">
+                <span class="popup-icon">()</span>
+                <span>Factor</span>
+              </button>
+              <button class="ai-popup-btn" data-action="simplify">
+                <span class="popup-icon">≈</span>
+                <span>Simplify</span>
+              </button>
+              <button class="ai-popup-btn" data-action="expand">
+                <span class="popup-icon">→</span>
+                <span>Expand</span>
+              </button>
+            </div>
+          </div>
+          
+          <div class="ai-popup-section">
+            <div class="ai-popup-section-title">Calculus</div>
+            <div class="ai-popup-grid cols-3">
+              <button class="ai-popup-btn" data-action="derivative">
+                <span class="popup-icon">d/dx</span>
+                <span>Derivative</span>
+              </button>
+              <button class="ai-popup-btn" data-action="integral">
+                <span class="popup-icon">∫</span>
+                <span>Integral</span>
+              </button>
+              <button class="ai-popup-btn" data-action="limit">
+                <span class="popup-icon">lim</span>
+                <span>Limit</span>
+              </button>
+            </div>
+          </div>
+          
+          <div class="ai-popup-section">
+            <div class="ai-popup-section-title">Visualize & Check</div>
+            <div class="ai-popup-grid">
+              <button class="ai-popup-btn" data-action="graph">
+                <span class="popup-icon">📈</span>
+                <span>Graph</span>
+              </button>
+              <button class="ai-popup-btn" data-action="check">
+                <span class="popup-icon">✓</span>
+                <span>Check Work</span>
+              </button>
+              <button class="ai-popup-btn" data-action="practice">
+                <span class="popup-icon">✏️</span>
+                <span>Practice</span>
+              </button>
+              <button class="ai-popup-btn" data-action="summarize">
+                <span class="popup-icon">📋</span>
+                <span>Summarize</span>
+              </button>
+            </div>
+          </div>
+          
+          <div class="ai-popup-input">
+            <input type="text" id="aiPopupInput" placeholder="Or ask something specific...">
+            <button class="ai-popup-send" id="aiPopupSend">→</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Page Navigation -->
+      <div class="page-nav">
+        <button class="page-nav-btn" id="prevPage" title="Previous Page">‹</button>
+        <span class="page-indicator">Page <span id="currentPageNum">1</span> of <span id="totalPages">1</span></span>
+        <button class="page-nav-btn" id="nextPage" title="Next Page">›</button>
+        
+        <div class="zoom-divider"></div>
+        
+        <div class="zoom-controls">
+          <button class="zoom-btn" id="zoomOut" title="Zoom Out (Ctrl+-)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="8" y1="11" x2="14" y2="11"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+          </button>
+          <button class="zoom-indicator" id="zoomReset" title="Reset Zoom (Ctrl+0)">
+            <span id="zoomIndicator">100%</span>
+          </button>
+          <button class="zoom-btn" id="zoomIn" title="Zoom In (Ctrl++)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="11" y1="8" x2="11" y2="14"/>
+              <line x1="8" y1="11" x2="14" y2="11"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    </div><!-- End editor-content -->
+
+    <!-- AI Assistant Panel (Hidden - using popup instead) -->
+    <aside class="ai-panel hidden" id="aiPanel">
+      <div class="ai-header">
+        <div class="ai-title">
+          <span class="ai-sparkle">✦</span>
+          <span>Assistant</span>
+        </div>
+        <button class="btn-icon" id="closeAi" title="Close">×</button>
+      </div>
+
+      <div class="ai-content">
+        <div class="ai-welcome" id="aiWelcome">
+          <div class="welcome-icon">✨</div>
+          <h3>AutoNote AI</h3>
+          <p>Your personal genius tutor. Ask anything about any subject!</p>
+          <div class="quick-actions">
+            <button class="quick-btn" data-prompt="Explain the quadratic formula and when to use it, with examples">
+              📐 Quadratic Formula
+            </button>
+            <button class="quick-btn" data-prompt="Teach me how to find derivatives step by step, starting from the basics">
+              📊 Derivatives
+            </button>
+            <button class="quick-btn" data-prompt="Explain Newton's laws of motion with real-world examples">
+              🔬 Physics Concepts
+            </button>
+            <button class="quick-btn" data-prompt="Help me understand organic chemistry reactions">
+              🧪 Chemistry Help
+            </button>
+            <button class="quick-btn" data-prompt="Explain how to write a great essay with structure and examples">
+              ✍️ Essay Writing
+            </button>
+            <button class="quick-btn" data-prompt="Teach me about data structures and algorithms for coding interviews">
+              💻 Programming
+            </button>
+          </div>
+        </div>
+
+        <div class="ai-messages" id="aiMessages"></div>
+      </div>
+
+      <div class="ai-input-area">
+        <div class="ai-context-bar" id="aiContextBar">
+          <span class="context-label">📷 Selection captured</span>
+          <button class="btn-icon small" id="clearContext">×</button>
+        </div>
+        <div class="ai-input-wrapper">
+          <textarea 
+            id="aiInput" 
+            placeholder="Ask me anything... or select content on your page"
+            rows="1"
+          ></textarea>
+          <button class="ai-send-btn" id="aiSend" title="Send">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M22 2L11 13"/>
+              <path d="M22 2l-7 20-4-9-9-4 20-7z"/>
+            </svg>
+          </button>
+        </div>
+        <div class="ai-hints">
+          <span>Press Enter to send</span>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Text Input Modal -->
+  <div class="modal" id="textModal">
+    <div class="modal-content">
+      <textarea id="textInput" placeholder="Type your text here..."></textarea>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="cancelText">Cancel</button>
+        <button class="btn-primary" id="confirmText">Add Text</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal" id="settingsModal">
+    <div class="modal-content settings-modal">
+      <div class="settings-header">
+        <h2>Settings</h2>
+        <button class="btn-icon" id="closeSettings">×</button>
+      </div>
+      
+      <div class="settings-body">
+        <div class="settings-section">
+          <h3>Appearance</h3>
+          
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-label">Theme</span>
+              <span class="setting-desc">Choose light or dark mode</span>
+            </div>
+            <div class="theme-switcher">
+              <button class="theme-btn active" data-theme="light">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="5"/>
+                  <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                </svg>
+                Light
+              </button>
+              <button class="theme-btn" data-theme="dark">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+                </svg>
+                Dark
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3>About</h3>
+          <p class="about-text">AutoNote v1.0<br>AI-powered note taking for students</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Notebook Modal -->
+  <div class="modal" id="createNotebookModal">
+    <div class="modal-content create-notebook-modal">
+      <div class="modal-header">
+        <h2>Create Notebook</h2>
+        <button class="btn-icon" id="closeCreateNotebook">×</button>
+      </div>
+      <div class="notebook-modal-body">
+        <!-- Left: Cover Preview -->
+        <div class="cover-preview-section">
+          <div class="cover-preview-card" id="coverPreview">
+            <span class="cover-preview-emoji" id="coverEmojiPreview">📓</span>
+          </div>
+          <input type="text" id="notebookNameInput" class="notebook-name-input" placeholder="Notebook Name" value="My Notebook" maxlength="50">
+        </div>
+        
+        <!-- Right: Cover Options -->
+        <div class="cover-options-section">
+          <!-- Cover Type Tabs -->
+          <div class="cover-type-tabs">
+            <button class="cover-type-tab active" data-tab="colors">
+              <span class="tab-icon">🎨</span> Colors
+            </button>
+            <button class="cover-type-tab" data-tab="gradients">
+              <span class="tab-icon">🌈</span> Gradient
+            </button>
+            <button class="cover-type-tab" data-tab="patterns">
+              <span class="tab-icon">⬡</span> Pattern
+            </button>
+            <button class="cover-type-tab" data-tab="image">
+              <span class="tab-icon">🖼️</span> Image
+            </button>
+          </div>
+          
+          <!-- Colors Panel -->
+          <div class="cover-type-panel active" id="colorsPanel">
+            <div class="color-grid" id="notebookColorPicker">
+              <button class="color-swatch active" data-color="#007AFF" style="background:#007AFF"></button>
+              <button class="color-swatch" data-color="#5856D6" style="background:#5856D6"></button>
+              <button class="color-swatch" data-color="#AF52DE" style="background:#AF52DE"></button>
+              <button class="color-swatch" data-color="#FF2D55" style="background:#FF2D55"></button>
+              <button class="color-swatch" data-color="#FF3B30" style="background:#FF3B30"></button>
+              <button class="color-swatch" data-color="#FF9500" style="background:#FF9500"></button>
+              <button class="color-swatch" data-color="#FFCC00" style="background:#FFCC00"></button>
+              <button class="color-swatch" data-color="#34C759" style="background:#34C759"></button>
+              <button class="color-swatch" data-color="#30D158" style="background:#30D158"></button>
+              <button class="color-swatch" data-color="#00C7BE" style="background:#00C7BE"></button>
+              <button class="color-swatch" data-color="#64D2FF" style="background:#64D2FF"></button>
+              <button class="color-swatch" data-color="#0A84FF" style="background:#0A84FF"></button>
+              <button class="color-swatch" data-color="#5E5CE6" style="background:#5E5CE6"></button>
+              <button class="color-swatch" data-color="#BF5AF2" style="background:#BF5AF2"></button>
+              <button class="color-swatch" data-color="#FF6482" style="background:#FF6482"></button>
+              <button class="color-swatch" data-color="#A2845E" style="background:#A2845E"></button>
+              <button class="color-swatch" data-color="#8E8E93" style="background:#8E8E93"></button>
+              <button class="color-swatch" data-color="#636366" style="background:#636366"></button>
+            </div>
+          </div>
+          
+          <!-- Gradients Panel -->
+          <div class="cover-type-panel" id="gradientsPanel">
+            <div class="gradient-grid">
+              <button class="gradient-swatch" data-gradient="linear-gradient(135deg, #667eea 0%, #764ba2 100%)" style="background:linear-gradient(135deg, #667eea 0%, #764ba2 100%)"></button>
+              <button class="gradient-swatch" data-gradient="linear-gradient(135deg, #f093fb 0%, #f5576c 100%)" style="background:linear-gradient(135deg, #f093fb 0%, #f5576c 100%)"></button>
+              <button class="gradient-swatch" data-gradient="linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)" style="background:linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)"></button>
+              <button class="gradient-swatch" data-gradient="linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)" style="background:linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)"></button>
+              <button class="gradient-swatch" data-gradient="linear-gradient(135deg, #fa709a 0%, #fee140 100%)" style="background:linear-gradient(135deg, #fa709a 0%, #fee140 100%)"></button>
+              <button class="gradient-swatch" data-gradient="linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)" style="background:linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)"></button>
+              <button class="gradient-swatch" data-gradient="linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)" style="background:linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)"></button>
+              <button class="gradient-swatch" data-gradient="linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)" style="background:linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)"></button>
+              <button class="gradient-swatch" data-gradient="linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%)" style="background:linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%)"></button>
+              <button class="gradient-swatch" data-gradient="linear-gradient(135deg, #d299c2 0%, #fef9d7 100%)" style="background:linear-gradient(135deg, #d299c2 0%, #fef9d7 100%)"></button>
+              <button class="gradient-swatch" data-gradient="linear-gradient(135deg, #89f7fe 0%, #66a6ff 100%)" style="background:linear-gradient(135deg, #89f7fe 0%, #66a6ff 100%)"></button>
+              <button class="gradient-swatch" data-gradient="linear-gradient(135deg, #434343 0%, #000000 100%)" style="background:linear-gradient(135deg, #434343 0%, #000000 100%)"></button>
+            </div>
+          </div>
+          
+          <!-- Patterns Panel -->
+          <div class="cover-type-panel" id="patternsPanel">
+            <div class="pattern-grid">
+              <button class="pattern-swatch" data-pattern="dots" data-color="#007AFF" title="Dots"></button>
+              <button class="pattern-swatch" data-pattern="grid" data-color="#34C759" title="Grid"></button>
+              <button class="pattern-swatch" data-pattern="lines" data-color="#FF9500" title="Lines"></button>
+              <button class="pattern-swatch" data-pattern="waves" data-color="#AF52DE" title="Waves"></button>
+              <button class="pattern-swatch" data-pattern="zigzag" data-color="#FF3B30" title="Zigzag"></button>
+              <button class="pattern-swatch" data-pattern="circles" data-color="#5856D6" title="Circles"></button>
+            </div>
+          </div>
+          
+          <!-- Image Panel -->
+          <div class="cover-type-panel" id="imagePanel">
+            <div class="cover-image-upload" id="imageUploadArea">
+              <input type="file" id="coverImageInput" accept="image/*" hidden>
+              <div class="upload-placeholder">
+                <span class="upload-icon">📷</span>
+                <span>Click or drag to upload</span>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Cover Icon Picker -->
+          <div class="cover-icon-section">
+            <label class="section-label">COVER ICON</label>
+            <div class="icon-grid" id="coverEmojiPicker">
+              <button class="icon-swatch active" data-emoji="📓">📓</button>
+              <button class="icon-swatch" data-emoji="📕">📕</button>
+              <button class="icon-swatch" data-emoji="📗">📗</button>
+              <button class="icon-swatch" data-emoji="📘">📘</button>
+              <button class="icon-swatch" data-emoji="📙">📙</button>
+              <button class="icon-swatch" data-emoji="📔">📔</button>
+              <button class="icon-swatch" data-emoji="📒">📒</button>
+              <button class="icon-swatch" data-emoji="🧮">🧮</button>
+              <button class="icon-swatch" data-emoji="🔬">🔬</button>
+              <button class="icon-swatch" data-emoji="✏️">✏️</button>
+              <button class="icon-swatch" data-emoji="🎓">🎓</button>
+              <button class="icon-swatch" data-emoji="🎨">🎨</button>
+              <button class="icon-swatch" data-emoji="🎵">🎵</button>
+              <button class="icon-swatch" data-emoji="💻">💻</button>
+              <button class="icon-swatch" data-emoji="💡">💡</button>
+              <button class="icon-swatch" data-emoji="⭐">⭐</button>
+              <button class="icon-swatch" data-emoji="🌟">🌟</button>
+              <button class="icon-swatch" data-emoji="❤️">❤️</button>
+            </div>
+          </div>
+          
+          <!-- Paper Settings Section -->
+          <div class="paper-settings-section">
+            <label class="section-label">PAPER SETTINGS</label>
+            
+            <div class="paper-options-row">
+              <!-- Paper Size -->
+              <div class="paper-option-group">
+                <label class="option-label">Size</label>
+                <div class="paper-size-buttons" id="paperSizeSelector">
+                  <button class="paper-size-btn active" data-size="letter" data-width="816" data-height="1056">
+                    <span class="size-name">Letter</span>
+                    <span class="size-dim">8.5×11"</span>
+                  </button>
+                  <button class="paper-size-btn" data-size="a4" data-width="794" data-height="1123">
+                    <span class="size-name">A4</span>
+                    <span class="size-dim">210×297mm</span>
+                  </button>
+                  <button class="paper-size-btn" data-size="a5" data-width="559" data-height="794">
+                    <span class="size-name">A5</span>
+                    <span class="size-dim">148×210mm</span>
+                  </button>
+                  <button class="paper-size-btn" data-size="legal" data-width="816" data-height="1344">
+                    <span class="size-name">Legal</span>
+                    <span class="size-dim">8.5×14"</span>
+                  </button>
+                </div>
+              </div>
+              
+              <!-- Orientation -->
+              <div class="paper-option-group">
+                <label class="option-label">Orientation</label>
+                <div class="orientation-buttons" id="orientationSelector">
+                  <button class="orientation-btn active" data-orientation="portrait" title="Portrait">
+                    <svg width="16" height="20" viewBox="0 0 16 20" fill="none" stroke="currentColor" stroke-width="1.5">
+                      <rect x="1" y="1" width="14" height="18" rx="2"/>
+                      <line x1="4" y1="5" x2="12" y2="5"/>
+                      <line x1="4" y1="8" x2="12" y2="8"/>
+                      <line x1="4" y1="11" x2="9" y2="11"/>
+                    </svg>
+                    <span>Portrait</span>
+                  </button>
+                  <button class="orientation-btn" data-orientation="landscape" title="Landscape">
+                    <svg width="20" height="16" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="1.5">
+                      <rect x="1" y="1" width="18" height="14" rx="2"/>
+                      <line x1="4" y1="5" x2="16" y2="5"/>
+                      <line x1="4" y1="8" x2="16" y2="8"/>
+                      <line x1="4" y1="11" x2="11" y2="11"/>
+                    </svg>
+                    <span>Landscape</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Paper Color -->
+            <div class="paper-color-row">
+              <label class="option-label">Paper Color</label>
+              <div class="paper-color-buttons" id="paperColorSelector">
+                <button class="paper-color-btn active" data-paper-color="light">
+                  <div class="paper-color-preview light">
+                    <span class="lines"></span>
+                  </div>
+                  <span>Light</span>
+                </button>
+                <button class="paper-color-btn" data-paper-color="cream">
+                  <div class="paper-color-preview cream">
+                    <span class="lines"></span>
+                  </div>
+                  <span>Cream</span>
+                </button>
+                <button class="paper-color-btn" data-paper-color="dark">
+                  <div class="paper-color-preview dark">
+                    <span class="lines"></span>
+                  </div>
+                  <span>Dark</span>
+                </button>
+                <button class="paper-color-btn" data-paper-color="black">
+                  <div class="paper-color-preview black">
+                    <span class="lines"></span>
+                  </div>
+                  <span>Black</span>
+                </button>
+              </div>
+            </div>
+            
+            <!-- Paper Style (lines/grid/blank) -->
+            <div class="paper-style-row">
+              <label class="option-label">Paper Style</label>
+              <div class="paper-style-buttons" id="paperStyleSelector">
+                <button class="paper-style-btn active" data-paper-style="lined">
+                  <div class="style-preview lined"></div>
+                  <span>Lined</span>
+                </button>
+                <button class="paper-style-btn" data-paper-style="grid">
+                  <div class="style-preview grid"></div>
+                  <span>Grid</span>
+                </button>
+                <button class="paper-style-btn" data-paper-style="dotted">
+                  <div class="style-preview dotted"></div>
+                  <span>Dotted</span>
+                </button>
+                <button class="paper-style-btn" data-paper-style="blank">
+                  <div class="style-preview blank"></div>
+                  <span>Blank</span>
+                </button>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Folder & Labels Row -->
+          <div class="folder-labels-row">
+            <div class="folder-select-group">
+              <label class="section-label">FOLDER</label>
+              <select id="notebookFolderSelect" class="folder-dropdown">
+                <option value="">No folder</option>
+              </select>
+            </div>
+            <div class="labels-select-group">
+              <label class="section-label">LABELS</label>
+              <div class="labels-picker" id="notebookLabelSelector">
+                <span class="no-labels-text">Click to add</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancel" id="cancelCreateNotebook">Cancel</button>
+        <button class="btn-create" id="confirmCreateNotebook">Create Notebook</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Note Modal -->
+  <div class="modal" id="createNoteModal">
+    <div class="modal-content create-note-modal">
+      <div class="modal-header">
+        <h2>Create Note</h2>
+        <button class="btn-icon" id="closeCreateNote">×</button>
+      </div>
+      <div class="note-modal-body">
+        <!-- Note Name -->
+        <div class="note-name-section">
+          <label class="section-label">NOTE NAME</label>
+          <input type="text" id="noteNameInput" class="note-name-input" placeholder="My Note" value="My Note" maxlength="50">
+        </div>
+        
+        <!-- Paper Settings -->
+        <div class="note-paper-settings">
+          <label class="section-label">PAPER SETTINGS</label>
+          
+          <!-- Paper Size & Orientation Row -->
+          <div class="note-paper-row">
+            <div class="note-paper-group">
+              <label class="option-label">Size</label>
+              <div class="note-size-buttons" id="notePaperSizeSelector">
+                <button class="note-size-btn active" data-size="letter" data-width="816" data-height="1056">
+                  <span class="size-name">Letter</span>
+                  <span class="size-dim">8.5×11"</span>
+                </button>
+                <button class="note-size-btn" data-size="a4" data-width="794" data-height="1123">
+                  <span class="size-name">A4</span>
+                  <span class="size-dim">210×297mm</span>
+                </button>
+                <button class="note-size-btn" data-size="a5" data-width="559" data-height="794">
+                  <span class="size-name">A5</span>
+                  <span class="size-dim">148×210mm</span>
+                </button>
+                <button class="note-size-btn" data-size="legal" data-width="816" data-height="1344">
+                  <span class="size-name">Legal</span>
+                  <span class="size-dim">8.5×14"</span>
+                </button>
+              </div>
+            </div>
+            
+            <div class="note-paper-group">
+              <label class="option-label">Orientation</label>
+              <div class="note-orientation-buttons" id="noteOrientationSelector">
+                <button class="note-orientation-btn active" data-orientation="portrait" title="Portrait">
+                  <svg width="16" height="20" viewBox="0 0 16 20" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <rect x="1" y="1" width="14" height="18" rx="2"/>
+                    <line x1="4" y1="5" x2="12" y2="5"/>
+                    <line x1="4" y1="8" x2="12" y2="8"/>
+                    <line x1="4" y1="11" x2="9" y2="11"/>
+                  </svg>
+                  <span>Portrait</span>
+                </button>
+                <button class="note-orientation-btn" data-orientation="landscape" title="Landscape">
+                  <svg width="20" height="16" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <rect x="1" y="1" width="18" height="14" rx="2"/>
+                    <line x1="4" y1="5" x2="16" y2="5"/>
+                    <line x1="4" y1="8" x2="16" y2="8"/>
+                    <line x1="4" y1="11" x2="11" y2="11"/>
+                  </svg>
+                  <span>Landscape</span>
+                </button>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Paper Color -->
+          <div class="note-color-row">
+            <label class="option-label">Paper Color</label>
+            <div class="note-color-buttons" id="notePaperColorSelector">
+              <button class="note-color-btn active" data-paper-color="light">
+                <div class="note-color-preview light">
+                  <span class="lines"></span>
+                </div>
+                <span>Light</span>
+              </button>
+              <button class="note-color-btn" data-paper-color="cream">
+                <div class="note-color-preview cream">
+                  <span class="lines"></span>
+                </div>
+                <span>Cream</span>
+              </button>
+              <button class="note-color-btn" data-paper-color="dark">
+                <div class="note-color-preview dark">
+                  <span class="lines"></span>
+                </div>
+                <span>Dark</span>
+              </button>
+              <button class="note-color-btn" data-paper-color="black">
+                <div class="note-color-preview black">
+                  <span class="lines"></span>
+                </div>
+                <span>Black</span>
+              </button>
+            </div>
+          </div>
+          
+          <!-- Paper Style -->
+          <div class="note-style-row">
+            <label class="option-label">Paper Style</label>
+            <div class="note-style-buttons" id="notePaperStyleSelector">
+              <button class="note-style-btn active" data-paper-style="lined">
+                <div class="note-style-preview lined"></div>
+                <span>Lined</span>
+              </button>
+              <button class="note-style-btn" data-paper-style="grid">
+                <div class="note-style-preview grid"></div>
+                <span>Grid</span>
+              </button>
+              <button class="note-style-btn" data-paper-style="dotted">
+                <div class="note-style-preview dotted"></div>
+                <span>Dotted</span>
+              </button>
+              <button class="note-style-btn" data-paper-style="blank">
+                <div class="note-style-preview blank"></div>
+                <span>Blank</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancel" id="cancelCreateNote">Cancel</button>
+        <button class="btn-create" id="confirmCreateNote">Create Note</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Folder Modal -->
+  <div class="modal" id="createFolderModal">
+    <div class="modal-content create-modal small">
+      <div class="modal-header">
+        <h2>Create Folder</h2>
+        <button class="btn-icon" id="closeCreateFolder">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Folder Name</label>
+          <input type="text" id="folderNameInput" placeholder="My Folder" maxlength="30">
+        </div>
+        <div class="form-group">
+          <label>Icon</label>
+          <div class="icon-picker" id="folderIconPicker">
+            <button class="icon-option active" data-icon="📁">📁</button>
+            <button class="icon-option" data-icon="📂">📂</button>
+            <button class="icon-option" data-icon="🗂️">🗂️</button>
+            <button class="icon-option" data-icon="📚">📚</button>
+            <button class="icon-option" data-icon="🎓">🎓</button>
+            <button class="icon-option" data-icon="💼">💼</button>
+            <button class="icon-option" data-icon="🏠">🏠</button>
+            <button class="icon-option" data-icon="💡">💡</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="cancelCreateFolder">Cancel</button>
+        <button class="btn-primary" id="confirmCreateFolder">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import Modal -->
+  <div class="modal" id="importModal">
+    <div class="modal-content import-modal">
+      <div class="modal-header">
+        <h2>Import</h2>
+        <button class="btn-icon" id="closeImportModal">×</button>
+      </div>
+      <div class="import-modal-body">
+        <div class="import-options">
+          <div class="import-option" id="importPdfOption">
+            <input type="file" id="importPdfInput" accept=".pdf" hidden>
+            <div class="import-option-icon">📄</div>
+            <div class="import-option-info">
+              <div class="import-option-title">Import PDF</div>
+              <div class="import-option-desc">Each page becomes a full page in your notebook</div>
+            </div>
+          </div>
+          <div class="import-option" id="importImageOption">
+            <input type="file" id="importImageInput" accept="image/*" multiple hidden>
+            <div class="import-option-icon">🖼️</div>
+            <div class="import-option-info">
+              <div class="import-option-title">Import Image</div>
+              <div class="import-option-desc">Add as a draggable, resizable object on the page</div>
+            </div>
+          </div>
+          <div class="import-option" id="importImageAsPageOption">
+            <input type="file" id="importImageAsPageInput" accept="image/*" multiple hidden>
+            <div class="import-option-icon">📃</div>
+            <div class="import-option-info">
+              <div class="import-option-title">Import Image as Page</div>
+              <div class="import-option-desc">Each image becomes a full page background</div>
+            </div>
+          </div>
+        </div>
+        <div class="import-progress hidden" id="importProgress">
+          <div class="import-progress-text" id="importProgressText">Importing...</div>
+          <div class="import-progress-bar">
+            <div class="import-progress-fill" id="importProgressFill"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Label Modal -->
+  <div class="modal" id="createLabelModal">
+    <div class="modal-content create-modal small">
+      <div class="modal-header">
+        <h2>Create Label</h2>
+        <button class="btn-icon" id="closeCreateLabel">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Label Name</label>
+          <input type="text" id="labelNameInput" placeholder="e.g., Math, Science..." maxlength="20">
+        </div>
+        <div class="form-group">
+          <label>Color</label>
+          <div class="color-picker" id="labelColorPicker">
+            <button class="color-option active" data-color="#007AFF" style="background:#007AFF"></button>
+            <button class="color-option" data-color="#34C759" style="background:#34C759"></button>
+            <button class="color-option" data-color="#FF9500" style="background:#FF9500"></button>
+            <button class="color-option" data-color="#FF3B30" style="background:#FF3B30"></button>
+            <button class="color-option" data-color="#AF52DE" style="background:#AF52DE"></button>
+            <button class="color-option" data-color="#5856D6" style="background:#5856D6"></button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="cancelCreateLabel">Cancel</button>
+        <button class="btn-primary" id="confirmCreateLabel">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Close editor view div -->
+  </div>
+
+  <!-- Desmos Calculator Window -->
+  <div class="desmos-window" id="desmosWindow">
+    <div class="desmos-titlebar" id="desmosTitlebar">
+      <span class="desmos-title">📊 Graph Calculator</span>
+      <div class="desmos-controls">
+        <button class="desmos-btn desmos-minimize" id="desmosMinimize" title="Minimize">−</button>
+        <button class="desmos-btn desmos-close" id="desmosClose" title="Close">×</button>
+      </div>
+    </div>
+    <div class="desmos-content" id="desmosContent">
+      <div id="desmosCalculator"></div>
+    </div>
+    <div class="desmos-resize-handle" id="desmosResize"></div>
+  </div>
+
+  <!-- Minimized Desmos button -->
+  <button class="desmos-minimized-btn" id="desmosMinimizedBtn" title="Open Graph Calculator">
+    📊
+  </button>
+
+  <script src="app.js"></script>
+</body>
+</html>
+
